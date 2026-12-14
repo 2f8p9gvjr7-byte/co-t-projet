@@ -137,8 +137,12 @@ footer .v{color:var(--amb);font-family:var(--mono)}
 
 <script>
 /* ====== Version & journal des modifications ====== */
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.1.1";
 const CHANGELOG = [
+  { v: "1.1.1", d: "14/12/2026", items: [
+    "Bouton ✏️ à côté de la famille dans la dépense pour la renommer directement",
+    "Mes familles : bouton ✏️ visible sur chaque famille"
+  ]},
   { v: "1.1.0", d: "14/12/2026", items: [
     "Familles : liste déroulante de tes propres familles, créées au fur et à mesure (« ➕ Nouvelle famille… » ou menu ⋯ › Mes familles)",
     "Mes familles : ajouter, renommer (appliqué à toutes les dépenses) ou supprimer une famille inutilisée",
@@ -197,6 +201,19 @@ function addFam(name){
   const ex = db.families.find(f=>f.toLowerCase()===name.toLowerCase());
   if (ex) return ex;
   db.families.push(name); db.families.sort((a,b)=>a.localeCompare(b,"fr")); save(); return name;
+}
+function renameFam(old){
+  const n = (prompt(`Renommer la famille « ${old} » :`, old)||"").trim();
+  if (!n || n===old) return null;
+  const twin = db.families.find(f=>f!==old && f.toLowerCase()===n.toLowerCase());
+  if (twin && !confirm(`« ${twin} » existe déjà. Fusionner les deux familles ?`)) return null;
+  const target = twin || n;
+  db.projects.forEach(p=>p.expenses.forEach(e=>{ if(e.famille===old) e.famille=target; }));
+  db.families = db.families.filter(f=>f!==old); if (!db.families.includes(target)) db.families.push(target);
+  db.families.sort((a,b)=>a.localeCompare(b,"fr"));
+  if (view.fam===old) view.fam=target;
+  save(); render(); toast(`Famille renommée en « ${target} »`);
+  return target;
 }
 const famUse = f => db.projects.reduce((n,p)=>n+p.expenses.filter(e=>e.famille===f).length,0);
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("show"),2200); }
@@ -340,7 +357,10 @@ function expenseForm(e){
   const natures = [...new Set(db.projects.flatMap(x=>x.expenses.map(y=>y.nature)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
   openSheet(`<h3>${isNew?"Nouvelle dépense":"Modifier la dépense"}</h3>
     <label class="f">Famille</label>
-    <select class="in sel" id="eFam">${famOptions(fam)}</select>
+    <div style="display:flex;gap:8px">
+      <select class="in sel" id="eFam" style="flex:1;min-width:0">${famOptions(fam)}</select>
+      <button class="icon-btn" id="eFamRen" aria-label="Renommer la famille" style="width:46px;height:46px">✏️</button>
+    </div>
     <label class="f">Nature (ce que tu as acheté ou payé)</label>
     <input class="in" id="eNat" list="natList" value="${esc(e?.nature||"")}" placeholder="Ex. Vase d'expansion" autocomplete="off" enterkeyhint="next">
     <datalist id="natList">${natures.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
@@ -361,6 +381,11 @@ function expenseForm(e){
     const n = addFam(prompt("Nom de la nouvelle famille :"));
     sel.innerHTML = famOptions(n || prevFam); prevFam = n || prevFam;
     if (n) toast(`Famille « ${n} » créée`);
+  };
+  $("#eFamRen").onclick = ()=>{
+    const cur = $("#eFam").value;
+    if (!cur || cur==="__new"){ toast("Choisis d'abord la famille à renommer"); return; }
+    const n = renameFam(cur); if (n){ $("#eFam").innerHTML = famOptions(n); prevFam = n; }
   };
   const upd = ()=>{ const q=parseNum($("#eQte").value), u=parseNum($("#ePU").value); $("#eSub").textContent = eur((q||0)*(u||0)); };
   $("#eQte").oninput = $("#ePU").oninput = upd; upd();
@@ -408,27 +433,17 @@ function famManager(){
       <button class="btn pri" id="fAdd" style="margin:0;padding:0 18px">Ajouter</button>
     </div>
     <div id="fList" style="margin-top:12px"></div>
-    <p class="muted" style="margin:10px 2px 0">Touche une famille pour la renommer. Le nouveau nom s'applique à toutes ses dépenses.</p>
+    <p class="muted" style="margin:10px 2px 0">✏️ pour renommer : le nouveau nom s'applique à toutes ses dépenses. 🗑 pour supprimer une famille qui n'a plus de dépense.</p>
     <button class="btn ghost" data-close>Fermer</button>`);
   const draw = ()=>{
     $("#fList").innerHTML = db.families.length ? db.families.map((f,i)=>{
       const n = famUse(f);
       return `<div class="exp" style="cursor:default">
         <button class="l" data-fren="${i}" style="background:none;border:0;text-align:left;padding:0"><div class="nat">${esc(f)}</div><div class="calc">${n} dépense${n>1?"s":""}</div></button>
+        <button class="icon-btn" data-fren="${i}" aria-label="Renommer">✏️</button>
         <button class="icon-btn" data-fdel="${i}" aria-label="Supprimer" style="color:var(--red)">🗑</button></div>`;
     }).join("") : `<div class="empty" style="padding:16px">Aucune famille pour l'instant.</div>`;
-    $("#fList").querySelectorAll("[data-fren]").forEach(b=>b.onclick=()=>{
-      const old = db.families[+b.dataset.fren];
-      const n = (prompt("Nouveau nom :", old)||"").trim();
-      if (!n || n===old) return;
-      if (db.families.some(f=>f!==old && f.toLowerCase()===n.toLowerCase()) && !confirm(`« ${n} » existe déjà. Fusionner les deux familles ?`)) return;
-      const target = db.families.find(f=>f!==old && f.toLowerCase()===n.toLowerCase()) || n;
-      db.projects.forEach(p=>p.expenses.forEach(e=>{ if(e.famille===old) e.famille=target; }));
-      db.families = db.families.filter(f=>f!==old); if (!db.families.includes(target)) db.families.push(target);
-      db.families.sort((a,b)=>a.localeCompare(b,"fr"));
-      if (view.fam===old) view.fam=target;
-      save(); draw(); render();
-    });
+    $("#fList").querySelectorAll("[data-fren]").forEach(b=>b.onclick=()=>{ if (renameFam(db.families[+b.dataset.fren])) draw(); });
     $("#fList").querySelectorAll("[data-fdel]").forEach(b=>b.onclick=()=>{
       const f = db.families[+b.dataset.fdel], n = famUse(f);
       if (n){ toast(`Impossible : « ${f} » est utilisée par ${n} dépense${n>1?"s":""}`); return; }
