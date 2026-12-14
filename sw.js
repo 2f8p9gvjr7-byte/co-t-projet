@@ -1,6 +1,6 @@
 // Coût Projet — service worker
 // À chaque modification de l'appli, augmenter VERSION (et APP_VERSION dans index.html)
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const CACHE = "cout-projet-v" + VERSION;
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 

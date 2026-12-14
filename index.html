@@ -91,6 +91,7 @@ label.f{display:block;font-size:12px;color:var(--tx2);margin:12px 0 4px;text-tra
 .in{width:100%;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:11px 12px;font-size:16px;outline:none;-webkit-appearance:none;appearance:none;min-height:46px}
 .in:focus{border-color:var(--amb)}
 input[type=date].in{color-scheme:dark}
+select.sel{color-scheme:dark;background-image:linear-gradient(45deg,transparent 50%,var(--amb) 50%),linear-gradient(135deg,var(--amb) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:40px}
 .subtot{display:flex;justify-content:space-between;align-items:baseline;background:var(--card);border:1px dashed var(--amb);border-radius:12px;padding:12px 14px;margin-top:14px}
 .subtot b{font:700 22px var(--mono);color:var(--amb)}
 .famchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -136,8 +137,15 @@ footer .v{color:var(--amb);font-family:var(--mono)}
 
 <script>
 /* ====== Version & journal des modifications ====== */
-const APP_VERSION = "1.0.0";
+const APP_VERSION = "1.1.0";
 const CHANGELOG = [
+  { v: "1.1.0", d: "14/12/2026", items: [
+    "Familles : liste déroulante de tes propres familles, créées au fur et à mesure (« ➕ Nouvelle famille… » ou menu ⋯ › Mes familles)",
+    "Mes familles : ajouter, renommer (appliqué à toutes les dépenses) ou supprimer une famille inutilisée",
+    "Saisie simplifiée : famille, nature, quantité, prix ; la date du jour est mise d'office en bas",
+    "Une nature déjà saisie est proposée et reprend son dernier prix unitaire",
+    "Le formulaire ne fait plus défiler l'écran à l'ouverture ; une dépense « Sans famille » apparaît en orange"
+  ]},
   { v: "1.0.0", d: "14/12/2026", items: [
     "Première version : plusieurs projets, dépenses par famille, date, nature, quantité, prix unitaire et sous-total",
     "Total par projet, budget prévu facultatif et répartition par famille",
@@ -148,13 +156,21 @@ const CHANGELOG = [
 
 /* ====== Données (sur le téléphone) ====== */
 const KEY = "coutprojet.v1";
-const DEFAULT_FAMS = ["Matériaux", "Main-d'œuvre", "Outillage", "Location", "Transport", "Sous-traitance", "Services", "Divers"];
 let db = load();
 let view = { screen: "home", pid: null, tab: "list", fam: null };
 
 function load(){
-  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.projects)) return d; } catch(e){}
-  return { projects: [] };
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
+  if (!d || !Array.isArray(d.projects)) d = { projects: [] };
+  return fixFams(d);
+}
+/* Mes familles : liste créée par l'utilisateur. On y ajoute celles déjà utilisées dans les dépenses. */
+function fixFams(d){
+  const set = new Set(Array.isArray(d.families) ? d.families : []);
+  d.projects.forEach(p=>p.expenses.forEach(e=>{ if (e.famille) set.add(e.famille); }));
+  d.families = [...set].sort((a,b)=>a.localeCompare(b,"fr"));
+  return d;
 }
 function save(){
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
@@ -175,11 +191,14 @@ const sub = e => Math.round((+e.qte||0)*(+e.pu||0)*100)/100;
 const total = p => p.expenses.reduce((s,e)=>s+sub(e),0);
 const proj = () => db.projects.find(p=>p.id===view.pid);
 
-function allFams(){
-  const set = new Set(DEFAULT_FAMS);
-  db.projects.forEach(p=>p.expenses.forEach(e=>e.famille && set.add(e.famille)));
-  return [...set].sort((a,b)=>a.localeCompare(b,"fr"));
+function allFams(){ return db.families; }
+function addFam(name){
+  name = (name||"").trim(); if (!name) return null;
+  const ex = db.families.find(f=>f.toLowerCase()===name.toLowerCase());
+  if (ex) return ex;
+  db.families.push(name); db.families.sort((a,b)=>a.localeCompare(b,"fr")); save(); return name;
 }
+const famUse = f => db.projects.reduce((n,p)=>n+p.expenses.filter(e=>e.famille===f).length,0);
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("show"),2200); }
 
 function budgetBar(spent, budget){
@@ -263,7 +282,7 @@ function listHTML(p){
     if (e.date!==last){ html += `<div class="day">${longDate(e.date)}</div>`; last=e.date; }
     html += `<button class="exp" data-exp="${e.id}">
       <div class="l"><div class="nat">${esc(e.nature||"(sans nature)")}</div>
-        <div class="calc"><span class="fam">${esc(e.famille||"Sans famille")}</span> ${nfr(e.qte)} × ${eur(e.pu)}</div></div>
+        <div class="calc"><span class="fam" ${e.famille?"":'style="border-color:var(--amb);color:var(--amb)"'}>${esc(e.famille||"Sans famille")}</span> ${nfr(e.qte)} × ${eur(e.pu)}</div></div>
       <div class="st">${eur(sub(e))}</div></button>`;
   });
   return html;
@@ -308,46 +327,69 @@ function projectForm(p){
   };
 }
 
+function famOptions(sel){
+  return `<option value="">— Choisir une famille —</option>`
+    + db.families.map(f=>`<option value="${esc(f)}" ${f===sel?"selected":""}>${esc(f)}</option>`).join("")
+    + `<option value="__new">➕ Nouvelle famille…</option>`;
+}
 function expenseForm(e){
   const p = proj(), isNew = !e;
   const last = [...p.expenses].sort((a,b)=>(b.created||0)-(a.created||0))[0];
-  const fam = e?.famille ?? (view.fam || last?.famille || "");
-  const fams = allFams();
+  let fam = e ? (e.famille||"") : (view.fam || last?.famille || "");
+  if (fam && !db.families.includes(fam)) fam = "";
+  const natures = [...new Set(db.projects.flatMap(x=>x.expenses.map(y=>y.nature)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
   openSheet(`<h3>${isNew?"Nouvelle dépense":"Modifier la dépense"}</h3>
     <label class="f">Famille</label>
-    <input class="in" id="eFam" list="famList" value="${esc(fam)}" placeholder="Ex. Matériaux" autocomplete="off">
-    <datalist id="famList">${fams.map(f=>`<option value="${esc(f)}">`).join("")}</datalist>
-    <div class="famchips">${fams.slice(0,40).map(f=>`<button class="chip ${f===fam?"on":""}" data-pick="${esc(f)}">${esc(f)}</button>`).join("")}</div>
-    <label class="f">Date de la dépense</label>
-    <input class="in" id="eDate" type="date" value="${e?.date||today()}">
-    <label class="f">Nature</label>
-    <input class="in" id="eNat" value="${esc(e?.nature||"")}" placeholder="Ex. Carrelage 60×60" autocomplete="off">
+    <select class="in sel" id="eFam">${famOptions(fam)}</select>
+    <label class="f">Nature (ce que tu as acheté ou payé)</label>
+    <input class="in" id="eNat" list="natList" value="${esc(e?.nature||"")}" placeholder="Ex. Vase d'expansion" autocomplete="off" enterkeyhint="next">
+    <datalist id="natList">${natures.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
     <div class="row2">
-      <div><label class="f">Quantité</label><input class="in num" id="eQte" inputmode="decimal" value="${e?String(e.qte).replace(".",","):"1"}"></div>
-      <div><label class="f">Prix unitaire (€)</label><input class="in num" id="ePU" inputmode="decimal" value="${e?String(e.pu).replace(".",","):""}" placeholder="0,00"></div>
+      <div><label class="f">Quantité</label><input class="in num" id="eQte" inputmode="decimal" value="${e?String(e.qte).replace(".",","):"1"}" enterkeyhint="next"></div>
+      <div><label class="f">Prix unitaire €</label><input class="in num" id="ePU" inputmode="decimal" value="${e?String(e.pu).replace(".",","):""}" placeholder="0,00" enterkeyhint="done"></div>
     </div>
     <div class="subtot"><span>Sous-total</span><b id="eSub">0,00 €</b></div>
+    <label class="f">Date</label>
+    <input class="in" id="eDate" type="date" value="${e?.date||today()}">
     <button class="btn pri" id="eSave">${isNew?"Ajouter":"Enregistrer"}</button>
     ${isNew?`<button class="btn" id="eSaveNext">Ajouter et saisir une autre</button>`:`<div class="row2"><button class="btn" id="eDup">Dupliquer</button><button class="btn dan" id="eDel">Supprimer</button></div>`}
     <button class="btn ghost" data-close>Annuler</button>`);
+  let prevFam = fam;
+  $("#eFam").onchange = ()=>{
+    const sel = $("#eFam");
+    if (sel.value !== "__new"){ prevFam = sel.value; return; }
+    const n = addFam(prompt("Nom de la nouvelle famille :"));
+    sel.innerHTML = famOptions(n || prevFam); prevFam = n || prevFam;
+    if (n) toast(`Famille « ${n} » créée`);
+  };
   const upd = ()=>{ const q=parseNum($("#eQte").value), u=parseNum($("#ePU").value); $("#eSub").textContent = eur((q||0)*(u||0)); };
   $("#eQte").oninput = $("#ePU").oninput = upd; upd();
-  $("#eFam").oninput = ()=>document.querySelectorAll("[data-pick]").forEach(c=>c.classList.toggle("on", c.dataset.pick===$("#eFam").value));
-  document.querySelectorAll("[data-pick]").forEach(c=>c.onclick=()=>{ $("#eFam").value=c.dataset.pick; $("#eFam").oninput(); });
-  if (isNew) setTimeout(()=>$("#eNat").focus(),250);
+  // Nature déjà utilisée : on reprend son dernier prix unitaire et sa famille
+  $("#eNat").onchange = ()=>{
+    if (!isNew) return;
+    const v = $("#eNat").value.trim().toLowerCase(); if (!v) return;
+    const prev = db.projects.flatMap(x=>x.expenses).filter(y=>(y.nature||"").toLowerCase()===v).sort((a,b)=>(b.created||0)-(a.created||0))[0];
+    if (!prev) return;
+    if (!$("#ePU").value) $("#ePU").value = String(prev.pu).replace(".",",");
+    if (!$("#eFam").value && prev.famille && db.families.includes(prev.famille)) $("#eFam").innerHTML = famOptions(prevFam = prev.famille);
+    upd();
+  };
+  [["eNat","eQte"],["eQte","ePU"]].forEach(([a,b])=>$("#"+a).addEventListener("keydown",ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); $("#"+b).focus(); } }));
+  $("#ePU").addEventListener("keydown",ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); ev.target.blur(); } });
 
   const read = ()=>{
-    const q=parseNum($("#eQte").value), u=parseNum($("#ePU").value);
+    const q=parseNum($("#eQte").value), u=parseNum($("#ePU").value), f=$("#eFam").value;
+    if (!f || f==="__new"){ toast("Choisis une famille"); return null; }
     if (!$("#eNat").value.trim()){ toast("Indique la nature de la dépense"); return null; }
     if (isNaN(q)){ toast("Quantité invalide"); return null; }
     if (isNaN(u)){ toast("Prix unitaire invalide"); return null; }
-    return { famille: $("#eFam").value.trim(), date: $("#eDate").value, nature: $("#eNat").value.trim(), qte:q, pu:u };
+    return { famille: f, date: $("#eDate").value, nature: $("#eNat").value.trim(), qte:q, pu:u };
   };
   const commit = (again)=>{
     const v = read(); if(!v) return;
     if (isNew) p.expenses.push({ id:uid(), created:Date.now(), ...v }); else Object.assign(e, v);
     p.updated = Date.now(); save(); render();
-    if (again){ toast("Dépense ajoutée"); expenseForm(); $("#eFam").value=v.famille; $("#eFam").oninput(); $("#eDate").value=v.date; }
+    if (again){ toast("Dépense ajoutée"); expenseForm(); $("#eFam").innerHTML = famOptions(v.famille); $("#eDate").value=v.date; }
     else closeSheet();
   };
   $("#eSave").onclick = ()=>commit(false);
@@ -356,6 +398,47 @@ function expenseForm(e){
     $("#eDel").onclick = ()=>{ if(!confirm("Supprimer cette dépense ?")) return; p.expenses=p.expenses.filter(x=>x!==e); p.updated=Date.now(); save(); closeSheet(); render(); toast("Dépense supprimée"); };
     $("#eDup").onclick = ()=>{ const v=read(); if(!v) return; p.expenses.push({ id:uid(), created:Date.now(), ...v, date: today() }); p.updated=Date.now(); save(); closeSheet(); render(); toast("Copie ajoutée à la date du jour"); };
   }
+}
+
+/* ====== Mes familles ====== */
+function famManager(){
+  openSheet(`<h3>Mes familles</h3>
+    <div class="row2" style="grid-template-columns:1fr auto">
+      <input class="in" id="fNew" placeholder="Nouvelle famille" autocomplete="off" enterkeyhint="done">
+      <button class="btn pri" id="fAdd" style="margin:0;padding:0 18px">Ajouter</button>
+    </div>
+    <div id="fList" style="margin-top:12px"></div>
+    <p class="muted" style="margin:10px 2px 0">Touche une famille pour la renommer. Le nouveau nom s'applique à toutes ses dépenses.</p>
+    <button class="btn ghost" data-close>Fermer</button>`);
+  const draw = ()=>{
+    $("#fList").innerHTML = db.families.length ? db.families.map((f,i)=>{
+      const n = famUse(f);
+      return `<div class="exp" style="cursor:default">
+        <button class="l" data-fren="${i}" style="background:none;border:0;text-align:left;padding:0"><div class="nat">${esc(f)}</div><div class="calc">${n} dépense${n>1?"s":""}</div></button>
+        <button class="icon-btn" data-fdel="${i}" aria-label="Supprimer" style="color:var(--red)">🗑</button></div>`;
+    }).join("") : `<div class="empty" style="padding:16px">Aucune famille pour l'instant.</div>`;
+    $("#fList").querySelectorAll("[data-fren]").forEach(b=>b.onclick=()=>{
+      const old = db.families[+b.dataset.fren];
+      const n = (prompt("Nouveau nom :", old)||"").trim();
+      if (!n || n===old) return;
+      if (db.families.some(f=>f!==old && f.toLowerCase()===n.toLowerCase()) && !confirm(`« ${n} » existe déjà. Fusionner les deux familles ?`)) return;
+      const target = db.families.find(f=>f!==old && f.toLowerCase()===n.toLowerCase()) || n;
+      db.projects.forEach(p=>p.expenses.forEach(e=>{ if(e.famille===old) e.famille=target; }));
+      db.families = db.families.filter(f=>f!==old); if (!db.families.includes(target)) db.families.push(target);
+      db.families.sort((a,b)=>a.localeCompare(b,"fr"));
+      if (view.fam===old) view.fam=target;
+      save(); draw(); render();
+    });
+    $("#fList").querySelectorAll("[data-fdel]").forEach(b=>b.onclick=()=>{
+      const f = db.families[+b.dataset.fdel], n = famUse(f);
+      if (n){ toast(`Impossible : « ${f} » est utilisée par ${n} dépense${n>1?"s":""}`); return; }
+      db.families = db.families.filter(x=>x!==f); save(); draw();
+    });
+  };
+  const add = ()=>{ const n = addFam($("#fNew").value); if(!n) return; $("#fNew").value=""; draw(); toast(`Famille « ${n} » ajoutée`); };
+  $("#fAdd").onclick = add;
+  $("#fNew").addEventListener("keydown",ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); add(); } });
+  draw();
 }
 
 function menu(){
@@ -367,6 +450,7 @@ function menu(){
       <button class="btn" id="mDup">📄 Dupliquer le projet</button>
       <button class="btn dan" id="mDel">🗑 Supprimer le projet</button>
       <h3 style="margin-top:20px">Toutes les données</h3>`:`<h3>Menu</h3>`}
+    <button class="btn" id="mFams">🏷 Mes familles</button>
     <button class="btn" id="mCsvAll">📊 Exporter tous les projets (Excel)</button>
     <button class="btn" id="mBackup">💾 Sauvegarder (fichier)</button>
     <button class="btn" id="mRestore">📥 Restaurer une sauvegarde</button>
@@ -384,6 +468,7 @@ function menu(){
       db.projects = db.projects.filter(x=>x!==p); view={screen:"home",pid:null,tab:"list",fam:null}; save(); closeSheet(); render(); toast("Projet supprimé");
     };
   }
+  $("#mFams").onclick = famManager;
   $("#mCsvAll").onclick = ()=>{ if(!db.projects.length){toast("Aucun projet");return;} exportCSV(db.projects); closeSheet(); };
   $("#mBackup").onclick = ()=>{ backup(); closeSheet(); };
   $("#mRestore").onclick = ()=>$("#importFile").click();
@@ -427,12 +512,13 @@ $("#importFile").addEventListener("change", async ev=>{
     if (mode){
       const ids = new Set(db.projects.map(p=>p.id));
       d.projects.forEach(p=>{ if(ids.has(p.id)){ p.id=uid(); p.name+=" (importé)"; } db.projects.push(p); });
+      db.families = [...(db.families||[]), ...(d.families||[])];
     } else {
       if (!confirm("Remplacer TOUTES les données actuelles par celles du fichier ?")) return;
-      db = { projects: d.projects };
+      db = { projects: d.projects, families: d.families || [] };
     }
     view = { screen:"home", pid:null, tab:"list", fam:null };
-    save(); closeSheet(); render(); toast("Données restaurées");
+    fixFams(db); save(); closeSheet(); render(); toast("Données restaurées");
   } catch(e){ toast("⚠️ Fichier de sauvegarde illisible"); }
 });
 
@@ -461,8 +547,8 @@ const setNet = ()=>document.body.classList.toggle("offline", !navigator.onLine);
 addEventListener("online", setNet); addEventListener("offline", setNet); setNet();
 
 if ("serviceWorker" in navigator){
-  let refreshing = false;
-  navigator.serviceWorker.addEventListener("controllerchange", ()=>{ if(refreshing) return; refreshing=true; location.reload(); });
+  let refreshing = false; const hadCtl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", ()=>{ if(refreshing || !hadCtl) return; refreshing=true; location.reload(); });
   navigator.serviceWorker.register("sw.js", { updateViaCache:"none" }).then(reg=>{
     const showUpd = w => { $("#upd").classList.add("show"); $("#updBtn").onclick = ()=>w.postMessage("SKIP_WAITING"); };
     if (reg.waiting && navigator.serviceWorker.controller) showUpd(reg.waiting);
