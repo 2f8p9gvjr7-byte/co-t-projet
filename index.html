@@ -137,8 +137,11 @@ footer .v{color:var(--amb);font-family:var(--mono)}
 
 <script>
 /* ====== Version & journal des modifications ====== */
-const APP_VERSION = "1.1.1";
+const APP_VERSION = "1.1.2";
 const CHANGELOG = [
+  { v: "1.1.2", d: "14/12/2026", items: [
+    "Quand une famille est sélectionnée, son nom n'est plus répété sur chaque dépense"
+  ]},
   { v: "1.1.1", d: "14/12/2026", items: [
     "Bouton ✏️ à côté de la famille dans la dépense pour la renommer directement",
     "Mes familles : bouton ✏️ visible sur chaque famille"
@@ -299,7 +302,7 @@ function listHTML(p){
     if (e.date!==last){ html += `<div class="day">${longDate(e.date)}</div>`; last=e.date; }
     html += `<button class="exp" data-exp="${e.id}">
       <div class="l"><div class="nat">${esc(e.nature||"(sans nature)")}</div>
-        <div class="calc"><span class="fam" ${e.famille?"":'style="border-color:var(--amb);color:var(--amb)"'}>${esc(e.famille||"Sans famille")}</span> ${nfr(e.qte)} × ${eur(e.pu)}</div></div>
+        <div class="calc">${view.fam ? "" : `<span class="fam" ${e.famille?"":'style="border-color:var(--amb);color:var(--amb)"'}>${esc(e.famille||"Sans famille")}</span> `}${nfr(e.qte)} × ${eur(e.pu)}</div></div>
       <div class="st">${eur(sub(e))}</div></button>`;
   });
   return html;
