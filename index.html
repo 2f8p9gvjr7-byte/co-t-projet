@@ -71,6 +71,34 @@ h2{font-size:13px;color:var(--amb);margin:20px 2px 8px;font-weight:600;letter-sp
 .famrow .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .famrow .bar{height:6px;margin-top:8px}
 .famrow .bar i{background:var(--amb)}
+.exp .note{font-size:12px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{display:inline-block;font-size:11px;padding:1px 8px;border-radius:20px;border:1px solid var(--amb);color:var(--amb);vertical-align:middle}
+.due{color:var(--amb);font-weight:600}
+.notice{background:rgba(245,166,35,.12);border:1px solid var(--amb);border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:14px}
+.notice .row2{margin-top:8px}
+.notice .btn{margin-top:0;padding:9px}
+.search{display:flex;gap:8px;margin:0 0 8px}
+.search .in{flex:1;min-width:0}
+.search .icon-btn{width:46px;height:46px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:4px}
+.seg button{background:none;border:0;border-radius:9px;padding:9px;color:var(--tx2);font-weight:600}
+.seg button.on{background:var(--amb);color:#0d1526}
+details.arch{margin-top:18px}
+details.arch summary{cursor:pointer;color:var(--tx2);padding:8px 2px}
+.proj.archived{opacity:.72}
+.print-only{display:none}
+details.more{margin-top:12px;border:1px solid var(--bd);border-radius:12px;padding:0 12px}
+details.more summary{cursor:pointer;padding:11px 0;list-style:none;font-size:15px}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary span{color:var(--tx2);font-size:13px}
+details.more[open]{padding-bottom:12px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
+@media print{
+  body{background:#fff;color:#000} header,.fab,footer,.tabs,.chips,.search,#upd,#toast,.sheet-bg{display:none!important}
+  main{max-width:none;padding:0}.print-only{display:block;font-size:20px;font-weight:700;margin:0 0 10px}.hero,.card,.exp,.famrow,.proj{background:#fff;border-color:#999;color:#000}
+  .hero .tot,.exp .st,.famrow .num{color:#000}.muted,.hero .row,.exp .calc,.exp .note,.day{color:#333}
+  .bar{display:none}
+}
 
 /* Boutons */
 .fab{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:6;background:var(--amb);color:#0d1526;border:0;border-radius:30px;padding:14px 20px;font-weight:700;font-size:16px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
@@ -104,8 +132,10 @@ select.sel{color-scheme:dark;background-image:linear-gradient(45deg,transparent 
 #upd.show{display:flex}
 #upd span{flex:1}
 #upd button{background:#0d1526;color:var(--grn);border:0;border-radius:10px;padding:8px 12px;font-weight:700}
-#toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--card2);border:1px solid var(--bd);padding:9px 16px;border-radius:20px;font-size:14px;z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--card2);border:1px solid var(--bd);padding:9px 16px;border-radius:20px;font-size:14px;z-index:40;opacity:0;pointer-events:none;transition:opacity .25s;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px)}
 #toast.show{opacity:1}
+#toast.action{pointer-events:auto}
+#toast button{background:var(--amb);color:#0d1526;border:0;border-radius:16px;padding:5px 12px;font-weight:700;flex:none}
 
 /* Pied de page */
 footer{max-width:760px;margin:30px auto 0;padding:0 16px calc(100px + env(safe-area-inset-bottom));color:var(--tx2);font-size:13px}
@@ -130,15 +160,27 @@ footer .v{color:var(--amb);font-family:var(--mono)}
 
 <button class="fab" id="fab">+ Projet</button>
 <div id="upd"><span>Nouvelle version disponible</span><button id="updBtn">Mettre à jour</button></div>
-<div id="toast"></div>
+<div id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" hidden></button></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 
-<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 
 <script>
 /* ====== Version & journal des modifications ====== */
-const APP_VERSION = "1.1.2";
+const APP_VERSION = "1.2.1";
 const CHANGELOG = [
+  { v: "1.2.1", d: "14/12/2026", items: [
+    "Saisie plus courte : paiement et note sont repliés sous la date (ouverts d'office si la dépense est à payer ou a une note)",
+    "Les messages de confirmation s'affichent en bas et ne cachent plus le haut de l'écran",
+    "Accueil : plus de « 0,00 € · 0 projet » quand tous les projets sont terminés"
+  ]},
+  { v: "1.2.0", d: "14/12/2026", items: [
+    "Chaque dépense peut être « Payée » ou « À payer » : le projet affiche le déjà payé et le reste à payer",
+    "Note facultative par dépense (fournisseur, référence…), recherche dans les dépenses, projets terminés à archiver",
+    "Annulation possible après une suppression ou une restauration, choix clair Ajouter / Remplacer à l'import",
+    "Données mieux protégées : copie de secours automatique, récupération si les données sont illisibles, rappel de sauvegarde",
+    "Montants français mieux lus (1 234,56), impression / PDF du projet, export Excel enrichi (statut et note)"
+  ]},
   { v: "1.1.2", d: "14/12/2026", items: [
     "Quand une famille est sélectionnée, son nom n'est plus répété sur chaque dépense"
   ]},
@@ -162,51 +204,127 @@ const CHANGELOG = [
 ];
 
 /* ====== Données (sur le téléphone) ====== */
-const KEY = "coutprojet.v1";
-let db = load();
-let view = { screen: "home", pid: null, tab: "list", fam: null };
-
-function load(){
-  let d = null;
-  try { d = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
-  if (!d || !Array.isArray(d.projects)) d = { projects: [] };
-  return fixFams(d);
-}
-/* Mes familles : liste créée par l'utilisateur. On y ajoute celles déjà utilisées dans les dépenses. */
-function fixFams(d){
-  const set = new Set(Array.isArray(d.families) ? d.families : []);
-  d.projects.forEach(p=>p.expenses.forEach(e=>{ if (e.famille) set.add(e.famille); }));
-  d.families = [...set].sort((a,b)=>a.localeCompare(b,"fr"));
-  return d;
-}
-function save(){
-  try { localStorage.setItem(KEY, JSON.stringify(db)); }
-  catch(e){ toast("⚠️ Enregistrement impossible : mémoire pleine ?"); }
-}
-if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
-
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+/* Même clé qu'en v1.1 : la mise à jour retrouve toutes les données existantes.
+   Une copie de l'état précédent (.bak) permet de récupérer en cas de données illisibles. */
+const KEY = "coutprojet.v1", BAK_KEY = KEY + ".bak", META_KEY = "coutprojet.meta.v1";
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,9);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const eur = n => (Math.round((+n||0)*100)/100).toLocaleString("fr-FR",{ style:"currency", currency:"EUR" });
 const nfr = n => (+n||0).toLocaleString("fr-FR",{ maximumFractionDigits: 3 });
-const parseNum = s => { if (s===""||s==null) return NaN; return parseFloat(String(s).replace(/\s/g,"").replace(",", ".")); };
+/* Lit les montants français : « 1 234,56 », « 1.234,56 », « 12,5 € »… Refuse le reste. */
+const parseNum = s => {
+  if (typeof s === "number") return s;
+  if (s === "" || s == null) return NaN;
+  let t = String(s).trim().replace(/[\s  ]/g,"").replace(/€$/,"");
+  if (t.includes(",") && t.includes(".")) t = t.replace(/\./g,"").replace(",",".");
+  else t = t.replace(",",".");
+  return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(t) ? parseFloat(t) : NaN;
+};
 const today = () => { const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
-const fdate = iso => { if(!iso) return "Sans date"; const [y,m,d]=iso.split("-"); return `${d}/${m}/${y}`; };
-const longDate = iso => { if(!iso) return "Sans date"; return new Date(iso+"T12:00").toLocaleDateString("fr-FR",{ weekday:"long", day:"numeric", month:"long", year:"numeric" }); };
-const sub = e => Math.round((+e.qte||0)*(+e.pu||0)*100)/100;
-const total = p => p.expenses.reduce((s,e)=>s+sub(e),0);
+const validDate = iso => {
+  if (typeof iso !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const d = new Date(iso+"T12:00"); return !isNaN(d) && d.toISOString().slice(0,10) === iso;
+};
+const fdate = iso => { if(!validDate(iso)) return "Sans date"; const [y,m,d]=iso.split("-"); return `${d}/${m}/${y}`; };
+const longDate = iso => { if(!validDate(iso)) return "Sans date"; return new Date(iso+"T12:00").toLocaleDateString("fr-FR",{ weekday:"long", day:"numeric", month:"long", year:"numeric" }); };
+const round2 = n => Math.round((+n||0)*100)/100;
+const sub = e => round2((+e.qte||0)*(+e.pu||0));
+const total = p => round2(p.expenses.reduce((s,e)=>s+sub(e),0));
+const paidTotal = p => round2(p.expenses.filter(e=>e.statut!=="apayer").reduce((s,e)=>s+sub(e),0));
+const dueTotal = p => round2(p.expenses.filter(e=>e.statut==="apayer").reduce((s,e)=>s+sub(e),0));
+const normText = s => String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+
+/* Nettoie et vérifie des données venant du stockage ou d'un fichier importé.
+   Renvoie null si la structure de base n'est pas reconnaissable. */
+function normalizeDB(d){
+  if (!d || typeof d !== "object" || !Array.isArray(d.projects)) return null;
+  const txt = (v,max) => typeof v === "string" ? v.trim().slice(0,max) : "";
+  const num = v => (typeof v === "number" && isFinite(v)) ? v : NaN;
+  const seenP = new Set(), seenE = new Set();
+  const projects = [];
+  for (const p of d.projects){
+    if (!p || typeof p !== "object" || !Array.isArray(p.expenses)) continue;
+    let pid = txt(p.id,80); if (!pid || seenP.has(pid)) pid = uid(); seenP.add(pid);
+    const expenses = [];
+    for (const e of p.expenses){
+      if (!e || typeof e !== "object") continue;
+      const qte = num(e.qte), pu = num(e.pu);
+      if (isNaN(qte) || isNaN(pu)) continue;
+      let eid = txt(e.id,80); if (!eid || seenE.has(eid)) eid = uid(); seenE.add(eid);
+      expenses.push({
+        id: eid, created: num(e.created) || Date.now(),
+        famille: txt(e.famille,80), date: validDate(e.date) ? e.date : "",
+        nature: txt(e.nature,160), qte, pu,
+        statut: e.statut === "apayer" ? "apayer" : "paye",
+        note: txt(e.note,500)
+      });
+    }
+    const budget = num(p.budget);
+    projects.push({
+      id: pid, name: txt(p.name,120) || "Projet sans nom",
+      budget: budget > 0 ? budget : 0,
+      created: num(p.created) || Date.now(), updated: num(p.updated) || Date.now(),
+      archived: p.archived === true, expenses
+    });
+  }
+  const famByKey = new Map();
+  const addF = f => { const n = txt(f,80); if (n && !famByKey.has(n.toLowerCase())) famByKey.set(n.toLowerCase(), n); };
+  (Array.isArray(d.families) ? d.families : []).forEach(addF);
+  projects.forEach(p=>p.expenses.forEach(e=>addF(e.famille)));
+  projects.forEach(p=>p.expenses.forEach(e=>{ if (e.famille) e.famille = famByKey.get(e.famille.toLowerCase()) || e.famille; }));
+  return { projects, families: [...famByKey.values()].sort((a,b)=>a.localeCompare(b,"fr")) };
+}
+function parseStored(raw){
+  if (!raw) return null;
+  try { return normalizeDB(JSON.parse(raw)); } catch(e){ return null; }
+}
+let recoveryMsg = "";
+function load(){
+  const raw = localStorage.getItem(KEY);
+  const main = parseStored(raw);
+  if (main) return main;
+  const bak = parseStored(localStorage.getItem(BAK_KEY));
+  if (raw){
+    /* Données illisibles : on garde une copie du fichier abîmé avant tout écrasement. */
+    try { localStorage.setItem(KEY + ".corrompu", raw); } catch(e){}
+    recoveryMsg = bak
+      ? "⚠️ Données illisibles récupérées depuis la copie de secours"
+      : "⚠️ Données illisibles : copie conservée, démarrage à vide";
+  } else if (bak){
+    recoveryMsg = "Données récupérées depuis la copie de secours";
+  }
+  return bak || { projects: [], families: [] };
+}
+let db = load();
+let view = { screen: "home", pid: null, tab: "list", fam: null, q: "" };
 const proj = () => db.projects.find(p=>p.id===view.pid);
 
-function allFams(){ return db.families; }
+function save(){
+  const json = JSON.stringify(db);
+  try {
+    const prev = localStorage.getItem(KEY);
+    if (prev && prev !== json && parseStored(prev)) localStorage.setItem(BAK_KEY, prev);
+    localStorage.setItem(KEY, json);
+    return true;
+  } catch(e){
+    /* Mémoire pleine : on sacrifie la copie de secours pour garder les données actuelles. */
+    try { localStorage.removeItem(BAK_KEY); localStorage.setItem(KEY, json); return true; }
+    catch(e2){ toast("⚠️ Enregistrement impossible : mémoire pleine ? Fais une sauvegarde.", null, 6000); return false; }
+  }
+}
+function getMeta(){ try { return JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch(e){ return {}; } }
+function setMeta(patch){ try { localStorage.setItem(META_KEY, JSON.stringify({ ...getMeta(), ...patch })); } catch(e){} }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+
 function addFam(name){
-  name = (name||"").trim(); if (!name) return null;
+  name = (name||"").trim().slice(0,80); if (!name) return null;
   const ex = db.families.find(f=>f.toLowerCase()===name.toLowerCase());
   if (ex) return ex;
   db.families.push(name); db.families.sort((a,b)=>a.localeCompare(b,"fr")); save(); return name;
 }
 function renameFam(old){
-  const n = (prompt(`Renommer la famille « ${old} » :`, old)||"").trim();
+  const n = (prompt(`Renommer la famille « ${old} » :`, old)||"").trim().slice(0,80);
   if (!n || n===old) return null;
   const twin = db.families.find(f=>f!==old && f.toLowerCase()===n.toLowerCase());
   if (twin && !confirm(`« ${twin} » existe déjà. Fusionner les deux familles ?`)) return null;
@@ -219,7 +337,22 @@ function renameFam(old){
   return target;
 }
 const famUse = f => db.projects.reduce((n,p)=>n+p.expenses.filter(e=>e.famille===f).length,0);
-function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("show"),2200); }
+function toast(msg, action, ms){
+  const t=$("#toast"), b=$("#toastBtn");
+  $("#toastMsg").textContent = msg;
+  b.hidden = !action; t.classList.toggle("action", !!action);
+  if (action){ b.textContent = action.label; b.onclick = ()=>{ t.classList.remove("show","action"); action.fn(); }; }
+  t.classList.add("show"); clearTimeout(toast.t);
+  toast.t = setTimeout(()=>t.classList.remove("show","action"), ms || (action ? 8000 : 2200));
+}
+/* Annulation : on photographie les données avant l'action destructrice. */
+const snapshot = () => JSON.stringify(db);
+function toastUndo(msg, snap){
+  toast(msg, { label:"Annuler", fn:()=>{
+    const back = normalizeDB(JSON.parse(snap));
+    if (back){ db = back; save(); render(); toast("Action annulée"); }
+  }});
+}
 
 function budgetBar(spent, budget){
   if (!(budget>0)) return "";
@@ -245,40 +378,67 @@ function render(){
   }
 }
 
+function backupNoticeHTML(){
+  const nb = db.projects.reduce((n,p)=>n+p.expenses.length,0);
+  if (!nb) return "";
+  const meta = getMeta(), now = Date.now();
+  if (meta.backupSnoozeUntil > now) return "";
+  const last = meta.lastBackupAt || 0;
+  if (last && now - last < 30*24*3600*1000) return "";
+  const txt = last
+    ? `Dernière sauvegarde le ${new Date(last).toLocaleDateString("fr-FR")}. Pense à en refaire une.`
+    : "Tes données sont seulement sur ce téléphone et n'ont jamais été sauvegardées.";
+  return `<div class="notice">💾 ${txt}
+    <div class="row2"><button class="btn pri" data-backup>Sauvegarder</button><button class="btn ghost" data-snooze>Plus tard</button></div></div>`;
+}
+function projectCard(p){
+  const t=total(p), due=dueTotal(p);
+  const b=p.budget>0 ? `<span>Budget ${eur(p.budget)} · ${Math.round(t/p.budget*100)} %</span>` : `<span></span>`;
+  return `<button class="proj${p.archived?" archived":""}" data-open="${esc(p.id)}">
+    <div class="top"><span class="name">${esc(p.name)}${p.archived?' <span class="badge">terminé</span>':""}</span><span class="amt">${eur(t)}</span></div>
+    <div class="muted" style="display:flex;justify-content:space-between;gap:8px"><span>${p.expenses.length} dépense${p.expenses.length>1?"s":""}</span>${b}</div>
+    ${due>0?`<div class="due" style="font-size:13px">Reste à payer : ${eur(due)}</div>`:""}
+    ${budgetBar(t,p.budget)}
+  </button>`;
+}
 function homeHTML(){
-  const ps = [...db.projects].sort((a,b)=>(b.updated||0)-(a.updated||0));
-  if (!ps.length) return `<div class="empty"><div class="big">🧮</div>Aucun projet pour l'instant.<br>Touche <b style="color:var(--amb)">+ Projet</b> pour commencer.</div>`;
-  const all = ps.reduce((s,p)=>s+total(p),0);
-  const nb = ps.reduce((s,p)=>s+p.expenses.length,0);
-  return `
+  if (!db.projects.length) return `<div class="empty"><div class="big">🧮</div>Aucun projet pour l'instant.<br>Touche <b style="color:var(--amb)">+ Projet</b> pour commencer.</div>`;
+  const byDate = (a,b)=>(b.updated||0)-(a.updated||0);
+  const active = db.projects.filter(p=>!p.archived).sort(byDate);
+  const archived = db.projects.filter(p=>p.archived).sort(byDate);
+  const all = active.reduce((s,p)=>s+total(p),0);
+  const due = active.reduce((s,p)=>s+dueTotal(p),0);
+  const nb = active.reduce((s,p)=>s+p.expenses.length,0);
+  let html = backupNoticeHTML() + (!active.length ? "" : `
   <div class="hero">
-    <div class="lbl">Tous les projets</div>
+    <div class="lbl">Projets en cours</div>
     <div class="tot num">${eur(all)}</div>
-    <div class="row"><span>${ps.length} projet${ps.length>1?"s":""}</span><span>${nb} dépense${nb>1?"s":""}</span></div>
-  </div>
-  <h2>Mes projets</h2>
-  ${ps.map(p=>{
-    const t=total(p);
-    const b=p.budget>0 ? `<span>Budget ${eur(p.budget)} · ${Math.round(t/p.budget*100)} %</span>` : `<span></span>`;
-    return `<button class="proj" data-open="${p.id}">
-      <div class="top"><span class="name">${esc(p.name)}</span><span class="amt">${eur(t)}</span></div>
-      <div class="muted" style="display:flex;justify-content:space-between;gap:8px"><span>${p.expenses.length} dépense${p.expenses.length>1?"s":""}</span>${b}</div>
-      ${budgetBar(t,p.budget)}
-    </button>`;}).join("")}`;
+    <div class="row"><span>${active.length} projet${active.length>1?"s":""}</span><span>${nb} dépense${nb>1?"s":""}</span></div>
+    ${due>0?`<div class="row"><span>Déjà payé ${eur(all-due)}</span><span class="due">Reste à payer ${eur(due)}</span></div>`:""}
+  </div>`);
+  html += active.length ? `<h2>Mes projets</h2>` + active.map(projectCard).join("")
+    : `<div class="empty" style="padding:20px">Aucun projet en cours.<br>Touche <b style="color:var(--amb)">+ Projet</b> pour en créer un.</div>`;
+  if (archived.length){
+    const at = archived.reduce((s,p)=>s+total(p),0);
+    html += `<details class="arch"><summary>Projets terminés (${archived.length}) · ${eur(at)}</summary>${archived.map(projectCard).join("")}</details>`;
+  }
+  return html;
 }
 
 function projectHTML(p){
-  const t = total(p);
+  const t = total(p), due = dueTotal(p);
   let reste = "";
   if (p.budget>0){
-    const r = p.budget - t;
-    reste = `<div class="row"><span>Budget ${eur(p.budget)}</span><span style="color:${r<0?"var(--red)":"var(--grn)"}">${r<0?"Dépassement "+eur(-r):"Reste "+eur(r)}</span></div>${budgetBar(t,p.budget)}`;
+    const r = round2(p.budget - t);
+    reste = `<div class="row"><span>Budget ${eur(p.budget)}</span><span style="color:${r<0?"var(--red)":"var(--grn)"}">${r<0?"Dépassement "+eur(-r):"Reste du budget "+eur(r)}</span></div>${budgetBar(t,p.budget)}`;
   }
   const head = `
+  <div class="print-only">${esc(p.name)} — ${new Date().toLocaleDateString("fr-FR")}</div>
   <div class="hero">
-    <div class="lbl">Coût total du projet</div>
+    <div class="lbl">Coût total du projet${p.archived?' · <span class="badge">terminé</span>':""}</div>
     <div class="tot num">${eur(t)}</div>
     <div class="row"><span>${p.expenses.length} dépense${p.expenses.length>1?"s":""}</span><span>${famsOf(p).length} famille${famsOf(p).length>1?"s":""}</span></div>
+    ${due>0?`<div class="row"><span>Déjà payé ${eur(paidTotal(p))}</span><span class="due">Reste à payer ${eur(due)}</span></div>`:""}
     ${reste}
   </div>
   <div class="tabs"><button data-tab="list" class="${view.tab==="list"?"on":""}">Dépenses</button><button data-tab="fam" class="${view.tab==="fam"?"on":""}">Par famille</button></div>`;
@@ -290,38 +450,50 @@ function famsOf(p){ return [...new Set(p.expenses.map(e=>e.famille||"Sans famill
 function listHTML(p){
   const fams = famsOf(p);
   if (view.fam && !fams.includes(view.fam)) view.fam = null;
-  const chips = fams.length>1 ? `<div class="chips"><button class="chip ${!view.fam?"on":""}" data-fam="">Toutes</button>${fams.map(f=>`<button class="chip ${view.fam===f?"on":""}" data-fam="${esc(f)}">${esc(f)}</button>`).join("")}</div>` : "";
-  const list = p.expenses.filter(e=>!view.fam || (e.famille||"Sans famille")===view.fam)
+  const chips = fams.length>1 ? `<div class="chips"><button class="chip ${!view.fam?"on":""}" data-fam="" aria-pressed="${!view.fam}">Toutes</button>${fams.map(f=>`<button class="chip ${view.fam===f?"on":""}" data-fam="${esc(f)}" aria-pressed="${view.fam===f}">${esc(f)}</button>`).join("")}</div>` : "";
+  return `<div class="search">
+      <input class="in" id="q" type="search" value="${esc(view.q||"")}" placeholder="🔎 Rechercher une dépense…" autocomplete="off" aria-label="Rechercher une dépense">
+      <button class="icon-btn" id="clearQ" data-clearq aria-label="Effacer la recherche" style="display:${view.q?"grid":"none"}">✕</button>
+    </div>${chips}<div id="expList">${expListHTML(p)}</div>`;
+}
+function expListHTML(p){
+  const q = normText((view.q||"").trim());
+  const list = p.expenses
+    .filter(e=>!view.fam || (e.famille||"Sans famille")===view.fam)
+    .filter(e=>!q || normText(`${e.nature} ${e.famille} ${e.note||""}`).includes(q))
     .sort((a,b)=>(b.date||"").localeCompare(a.date||"") || (b.created||0)-(a.created||0));
-  let html = chips, last = null;
-  if (view.fam){
+  if (!list.length) return `<div class="empty" style="padding:22px">Aucune dépense ne correspond.</div>`;
+  let html = "", last = null;
+  if (view.fam || q){
     const st = list.reduce((s,e)=>s+sub(e),0);
-    html += `<div class="muted" style="margin:2px 2px 0">Sous-total ${esc(view.fam)} : <b class="num" style="color:var(--amb)">${eur(st)}</b></div>`;
+    html += `<div class="muted" style="margin:2px 2px 0">${list.length} dépense${list.length>1?"s":""} · Sous-total : <b class="num" style="color:var(--amb)">${eur(st)}</b></div>`;
   }
   list.forEach(e=>{
     if (e.date!==last){ html += `<div class="day">${longDate(e.date)}</div>`; last=e.date; }
-    html += `<button class="exp" data-exp="${e.id}">
-      <div class="l"><div class="nat">${esc(e.nature||"(sans nature)")}</div>
-        <div class="calc">${view.fam ? "" : `<span class="fam" ${e.famille?"":'style="border-color:var(--amb);color:var(--amb)"'}>${esc(e.famille||"Sans famille")}</span> `}${nfr(e.qte)} × ${eur(e.pu)}</div></div>
-      <div class="st">${eur(sub(e))}</div></button>`;
+    const st = sub(e);
+    html += `<button class="exp" data-exp="${esc(e.id)}">
+      <div class="l"><div class="nat">${esc(e.nature||"(sans nature)")}${e.statut==="apayer"?' <span class="badge">à payer</span>':""}</div>
+        <div class="calc">${view.fam ? "" : `<span class="fam" ${e.famille?"":'style="border-color:var(--amb);color:var(--amb)"'}>${esc(e.famille||"Sans famille")}</span> `}${nfr(e.qte)} × ${eur(e.pu)}${st<0?" · remboursement":""}</div>
+        ${e.note?`<div class="note">${esc(e.note)}</div>`:""}</div>
+      <div class="st" ${st<0?'style="color:var(--grn)"':""}>${eur(st)}</div></button>`;
   });
   return html;
 }
 
 function famHTML(p,t){
   const map = {};
-  p.expenses.forEach(e=>{ const f=e.famille||"Sans famille"; (map[f] ||= {n:0,s:0}); map[f].n++; map[f].s+=sub(e); });
+  p.expenses.forEach(e=>{ const f=e.famille||"Sans famille"; (map[f] ||= {n:0,s:0,due:0}); map[f].n++; map[f].s+=sub(e); if(e.statut==="apayer") map[f].due+=sub(e); });
   return Object.entries(map).sort((a,b)=>b[1].s-a[1].s).map(([f,o])=>{
-    const pct = t>0 ? o.s/t*100 : 0;
+    const pct = t>0 ? Math.max(0,Math.min(100,o.s/t*100)) : 0;
     return `<button class="famrow" data-famgo="${esc(f)}">
       <div class="top"><b>${esc(f)}</b><span class="num" style="color:var(--amb);font-weight:600">${eur(o.s)}</span></div>
-      <div class="muted" style="display:flex;justify-content:space-between"><span>${o.n} dépense${o.n>1?"s":""}</span><span class="num">${pct.toLocaleString("fr-FR",{maximumFractionDigits:1})} %</span></div>
+      <div class="muted" style="display:flex;justify-content:space-between"><span>${o.n} dépense${o.n>1?"s":""}${o.due>0?` · <span class="due">reste ${eur(o.due)}</span>`:""}</span><span class="num">${pct.toLocaleString("fr-FR",{maximumFractionDigits:1})} %</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div></button>`;
   }).join("");
 }
 
 /* ====== Feuilles (formulaires) ====== */
-function openSheet(html){ $("#sheet").innerHTML = `<div class="grab"></div>`+html; $("#sheetBg").classList.add("open"); }
+function openSheet(html){ const sh=$("#sheet"); sh.innerHTML = `<div class="grab"></div>`+html; sh.scrollTop=0; $("#sheetBg").classList.add("open"); }
 function closeSheet(){ $("#sheetBg").classList.remove("open"); }
 $("#sheetBg").addEventListener("click", e=>{ if(e.target.id==="sheetBg") closeSheet(); });
 
@@ -339,10 +511,11 @@ function projectForm(p){
     const name = $("#pName").value.trim();
     if (!name){ toast("Donne un nom au projet"); return; }
     const b = parseNum($("#pBudget").value);
+    if ($("#pBudget").value.trim() && (isNaN(b) || b<0)){ toast("Budget invalide"); return; }
     if (isNew){
-      const np = { id:uid(), name, budget: b>0?b:0, created:Date.now(), updated:Date.now(), expenses:[] };
-      db.projects.push(np); view = { screen:"project", pid:np.id, tab:"list", fam:null };
-    } else { p.name=name; p.budget = b>0?b:0; p.updated=Date.now(); }
+      const np = { id:uid(), name: name.slice(0,120), budget: b>0?round2(b):0, created:Date.now(), updated:Date.now(), archived:false, expenses:[] };
+      db.projects.push(np); view = { screen:"project", pid:np.id, tab:"list", fam:null, q:"" };
+    } else { p.name=name.slice(0,120); p.budget = b>0?round2(b):0; p.updated=Date.now(); }
     save(); closeSheet(); render();
   };
 }
@@ -358,6 +531,7 @@ function expenseForm(e){
   let fam = e ? (e.famille||"") : (view.fam || last?.famille || "");
   if (fam && !db.families.includes(fam)) fam = "";
   const natures = [...new Set(db.projects.flatMap(x=>x.expenses.map(y=>y.nature)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
+  let statut = e?.statut === "apayer" ? "apayer" : "paye";
   openSheet(`<h3>${isNew?"Nouvelle dépense":"Modifier la dépense"}</h3>
     <label class="f">Famille</label>
     <div style="display:flex;gap:8px">
@@ -374,10 +548,24 @@ function expenseForm(e){
     <div class="subtot"><span>Sous-total</span><b id="eSub">0,00 €</b></div>
     <label class="f">Date</label>
     <input class="in" id="eDate" type="date" value="${e?.date||today()}">
+    <details class="more" id="eMore" ${statut==="apayer"||e?.note?"open":""}>
+    <summary>${statut==="apayer"?"🕐 À payer":"✅ Payée"}${e?.note?" · note":""} <span>— paiement, note</span></summary>
+    <label class="f">Paiement</label>
+    <div class="seg" id="eStatut">
+      <button type="button" data-statut="paye" class="${statut==="paye"?"on":""}" aria-pressed="${statut==="paye"}">✅ Payée</button>
+      <button type="button" data-statut="apayer" class="${statut==="apayer"?"on":""}" aria-pressed="${statut==="apayer"}">🕐 À payer</button>
+    </div>
+    <label class="f">Note (facultatif : fournisseur, référence…)</label>
+    <input class="in" id="eNote" value="${esc(e?.note||"")}" placeholder="Ex. Facture n° 123, Leroy Merlin" autocomplete="off">
+    </details>
     <button class="btn pri" id="eSave">${isNew?"Ajouter":"Enregistrer"}</button>
     ${isNew?`<button class="btn" id="eSaveNext">Ajouter et saisir une autre</button>`:`<div class="row2"><button class="btn" id="eDup">Dupliquer</button><button class="btn dan" id="eDel">Supprimer</button></div>`}
     <button class="btn ghost" data-close>Annuler</button>`);
   let prevFam = fam;
+  $("#eStatut").querySelectorAll("[data-statut]").forEach(b=>b.onclick=()=>{
+    statut = b.dataset.statut;
+    $("#eStatut").querySelectorAll("[data-statut]").forEach(x=>{ x.classList.toggle("on", x===b); x.setAttribute("aria-pressed", x===b); });
+  });
   $("#eFam").onchange = ()=>{
     const sel = $("#eFam");
     if (sel.value !== "__new"){ prevFam = sel.value; return; }
@@ -395,8 +583,8 @@ function expenseForm(e){
   // Nature déjà utilisée : on reprend son dernier prix unitaire et sa famille
   $("#eNat").onchange = ()=>{
     if (!isNew) return;
-    const v = $("#eNat").value.trim().toLowerCase(); if (!v) return;
-    const prev = db.projects.flatMap(x=>x.expenses).filter(y=>(y.nature||"").toLowerCase()===v).sort((a,b)=>(b.created||0)-(a.created||0))[0];
+    const v = normText($("#eNat").value.trim()); if (!v) return;
+    const prev = db.projects.flatMap(x=>x.expenses).filter(y=>normText(y.nature)===v).sort((a,b)=>(b.created||0)-(a.created||0))[0];
     if (!prev) return;
     if (!$("#ePU").value) $("#ePU").value = String(prev.pu).replace(".",",");
     if (!$("#eFam").value && prev.famille && db.families.includes(prev.famille)) $("#eFam").innerHTML = famOptions(prevFam = prev.famille);
@@ -409,22 +597,28 @@ function expenseForm(e){
     const q=parseNum($("#eQte").value), u=parseNum($("#ePU").value), f=$("#eFam").value;
     if (!f || f==="__new"){ toast("Choisis une famille"); return null; }
     if (!$("#eNat").value.trim()){ toast("Indique la nature de la dépense"); return null; }
-    if (isNaN(q)){ toast("Quantité invalide"); return null; }
-    if (isNaN(u)){ toast("Prix unitaire invalide"); return null; }
-    return { famille: f, date: $("#eDate").value, nature: $("#eNat").value.trim(), qte:q, pu:u };
+    if (isNaN(q) || q===0){ toast("Quantité invalide (différente de 0)"); return null; }
+    if (isNaN(u) || u<0){ toast("Prix unitaire invalide"); return null; }
+    const date = $("#eDate").value;
+    if (date && !validDate(date)){ toast("Date invalide"); return null; }
+    return { famille: f, date: date || today(), nature: $("#eNat").value.trim().slice(0,160),
+             qte: Math.round(q*1000)/1000, pu: Math.round(u*10000)/10000,
+             statut, note: $("#eNote").value.trim().slice(0,500) };
   };
   const commit = (again)=>{
     const v = read(); if(!v) return;
     if (isNew) p.expenses.push({ id:uid(), created:Date.now(), ...v }); else Object.assign(e, v);
-    p.updated = Date.now(); save(); render();
+    p.updated = Date.now();
+    if (!save()){ render(); return; }
+    render();
     if (again){ toast("Dépense ajoutée"); expenseForm(); $("#eFam").innerHTML = famOptions(v.famille); $("#eDate").value=v.date; }
     else closeSheet();
   };
   $("#eSave").onclick = ()=>commit(false);
   if (isNew) $("#eSaveNext").onclick = ()=>commit(true);
   else {
-    $("#eDel").onclick = ()=>{ if(!confirm("Supprimer cette dépense ?")) return; p.expenses=p.expenses.filter(x=>x!==e); p.updated=Date.now(); save(); closeSheet(); render(); toast("Dépense supprimée"); };
-    $("#eDup").onclick = ()=>{ const v=read(); if(!v) return; p.expenses.push({ id:uid(), created:Date.now(), ...v, date: today() }); p.updated=Date.now(); save(); closeSheet(); render(); toast("Copie ajoutée à la date du jour"); };
+    $("#eDel").onclick = ()=>{ const snap=snapshot(); p.expenses=p.expenses.filter(x=>x!==e); p.updated=Date.now(); const ok=save(); closeSheet(); render(); if(ok) toastUndo("Dépense supprimée", snap); };
+    $("#eDup").onclick = ()=>{ const v=read(); if(!v) return; p.expenses.push({ id:uid(), created:Date.now(), ...v, date: today() }); p.updated=Date.now(); if(!save()){render();return;} closeSheet(); render(); toast("Copie ajoutée à la date du jour"); };
   }
 }
 
@@ -465,30 +659,36 @@ function menu(){
     ${p?`<h3>${esc(p.name)}</h3>
       <button class="btn" id="mEdit">✏️ Renommer / budget</button>
       <button class="btn" id="mCsv">📊 Exporter ce projet (Excel)</button>
+      <button class="btn" id="mPrint">🖨 Imprimer / enregistrer en PDF</button>
       <button class="btn" id="mDup">📄 Dupliquer le projet</button>
+      <button class="btn" id="mArch">${p.archived?"↩️ Reprendre le projet":"✅ Marquer comme terminé"}</button>
       <button class="btn dan" id="mDel">🗑 Supprimer le projet</button>
       <h3 style="margin-top:20px">Toutes les données</h3>`:`<h3>Menu</h3>`}
     <button class="btn" id="mFams">🏷 Mes familles</button>
     <button class="btn" id="mCsvAll">📊 Exporter tous les projets (Excel)</button>
     <button class="btn" id="mBackup">💾 Sauvegarder (fichier)</button>
     <button class="btn" id="mRestore">📥 Restaurer une sauvegarde</button>
-    <p class="muted" style="margin:14px 2px 0">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps et range le fichier dans Fichiers ou iCloud.</p>
+    <p class="muted" style="margin:14px 2px 0">Tes données restent sur ce téléphone. ${getMeta().lastBackupAt ? "Dernière sauvegarde le " + new Date(getMeta().lastBackupAt).toLocaleDateString("fr-FR") + "." : "Aucune sauvegarde faite pour l'instant."} Range le fichier de sauvegarde dans Fichiers ou iCloud.</p>
     <button class="btn ghost" data-close>Fermer</button></div>`);
   if (p){
     $("#mEdit").onclick = ()=>projectForm(p);
     $("#mCsv").onclick = ()=>{ exportCSV([p]); closeSheet(); };
+    $("#mPrint").onclick = ()=>{ closeSheet(); setTimeout(()=>window.print(), 150); };
+    $("#mArch").onclick = ()=>{ p.archived=!p.archived; p.updated=Date.now(); save(); closeSheet(); render(); toast(p.archived?"Projet marqué comme terminé":"Projet repris"); };
     $("#mDup").onclick = ()=>{
       const c = JSON.parse(JSON.stringify(p)); c.id=uid(); c.name=p.name+" (copie)"; c.created=c.updated=Date.now();
-      c.expenses.forEach(x=>x.id=uid()); db.projects.push(c); view.pid=c.id; save(); closeSheet(); render(); toast("Projet dupliqué");
+      c.archived=false; c.expenses.forEach(x=>x.id=uid()); db.projects.push(c); view={screen:"project",pid:c.id,tab:"list",fam:null,q:""}; save(); closeSheet(); render(); toast("Projet dupliqué");
     };
     $("#mDel").onclick = ()=>{
       if (!confirm(`Supprimer le projet « ${p.name} » et ses ${p.expenses.length} dépenses ?`)) return;
-      db.projects = db.projects.filter(x=>x!==p); view={screen:"home",pid:null,tab:"list",fam:null}; save(); closeSheet(); render(); toast("Projet supprimé");
+      const snap=snapshot();
+      db.projects = db.projects.filter(x=>x!==p); view={screen:"home",pid:null,tab:"list",fam:null,q:""};
+      const ok=save(); closeSheet(); render(); if(ok) toastUndo("Projet supprimé", snap);
     };
   }
   $("#mFams").onclick = famManager;
   $("#mCsvAll").onclick = ()=>{ if(!db.projects.length){toast("Aucun projet");return;} exportCSV(db.projects); closeSheet(); };
-  $("#mBackup").onclick = ()=>{ backup(); closeSheet(); };
+  $("#mBackup").onclick = ()=>{ closeSheet(); backup(); };
   $("#mRestore").onclick = ()=>$("#importFile").click();
 }
 
@@ -497,61 +697,90 @@ async function shareOrDownload(name, content, type){
   const blob = new Blob([content], { type });
   const file = new File([blob], name, { type });
   if (navigator.canShare && navigator.canShare({ files:[file] })){
-    try { await navigator.share({ files:[file], title:name }); return; } catch(e){ if (e.name==="AbortError") return; }
+    try { await navigator.share({ files:[file], title:name }); return true; } catch(e){ if (e.name==="AbortError") return false; }
   }
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  return true;
 }
 const safeName = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-").slice(0,40) || "projet";
 function exportCSV(ps){
-  const n = x => String(Math.round((+x||0)*1000)/1000).replace(".", ",");
-  const q = s => `"${String(s??"").replace(/"/g,'""')}"`;
-  const rows = [["Projet","Famille","Date","Nature","Quantité","Prix unitaire","Sous-total"].join(";")];
+  const n = x => String(Math.round((+x||0)*10000)/10000).replace(".", ",");
+  /* Préfixe anti-formule : une nature commençant par = + - @ ne doit pas devenir une formule Excel. */
+  const q = s => { const t=String(s??""); return `"${(/^[=+\-@\t\r]/.test(t.trim())?"'":"")+t.replace(/"/g,'""')}"`; };
+  const rows = [["Projet","Famille","Date","Nature","Quantité","Prix unitaire","Sous-total","Statut","Note"].join(";")];
   ps.forEach(p=>{
     [...p.expenses].sort((a,b)=>(a.date||"").localeCompare(b.date||"")).forEach(e=>
-      rows.push([q(p.name),q(e.famille),fdate(e.date),q(e.nature),n(e.qte),n(e.pu),n(sub(e))].join(";")));
-    rows.push([q(p.name),"","",q("TOTAL "+p.name),"","",n(total(p))].join(";"));
+      rows.push([q(p.name),q(e.famille),fdate(e.date),q(e.nature),n(e.qte),n(e.pu),n(sub(e)),q(e.statut==="apayer"?"À payer":"Payée"),q(e.note||"")].join(";")));
+    rows.push([q(p.name),"","",q("TOTAL "+p.name),"","",n(total(p)),q(`dont à payer : ${eur(dueTotal(p))}`),""].join(";"));
   });
   const name = (ps.length===1 ? safeName(ps[0].name) : "tous-les-projets") + "-" + today() + ".csv";
   shareOrDownload(name, "﻿"+rows.join("\r\n"), "text/csv");
 }
-function backup(){
-  shareOrDownload(`cout-projet-sauvegarde-${today()}.json`, JSON.stringify({ app:"cout-projet", version:APP_VERSION, date:new Date().toISOString(), ...db }, null, 1), "application/json");
+async function backup(){
+  const ok = await shareOrDownload(`cout-projet-sauvegarde-${today()}.json`, JSON.stringify({ app:"cout-projet", version:APP_VERSION, date:new Date().toISOString(), ...db }, null, 1), "application/json");
+  if (ok){ setMeta({ lastBackupAt: Date.now(), backupSnoozeUntil: 0 }); render(); toast("Sauvegarde créée"); }
 }
+let pendingImport = null;
 $("#importFile").addEventListener("change", async ev=>{
   const f = ev.target.files[0]; ev.target.value=""; if(!f) return;
   try{
-    const d = JSON.parse(await f.text());
-    if (!d || !Array.isArray(d.projects)) throw 0;
-    const ok = d.projects.every(p=>p && p.id && typeof p.name==="string" && Array.isArray(p.expenses));
-    if (!ok) throw 0;
-    const nbE = d.projects.reduce((s,p)=>s+p.expenses.length,0);
-    const mode = confirm(`Fichier valide : ${d.projects.length} projet(s), ${nbE} dépense(s).\n\nOK = AJOUTER aux projets actuels\nAnnuler = choisir de tout remplacer`);
-    if (mode){
-      const ids = new Set(db.projects.map(p=>p.id));
-      d.projects.forEach(p=>{ if(ids.has(p.id)){ p.id=uid(); p.name+=" (importé)"; } db.projects.push(p); });
-      db.families = [...(db.families||[]), ...(d.families||[])];
-    } else {
-      if (!confirm("Remplacer TOUTES les données actuelles par celles du fichier ?")) return;
-      db = { projects: d.projects, families: d.families || [] };
-    }
-    view = { screen:"home", pid:null, tab:"list", fam:null };
-    fixFams(db); save(); closeSheet(); render(); toast("Données restaurées");
-  } catch(e){ toast("⚠️ Fichier de sauvegarde illisible"); }
+    if (f.size > 5*1024*1024) throw new Error("trop gros");
+    const raw = JSON.parse(await f.text());
+    const incoming = normalizeDB(raw);
+    if (!incoming) throw new Error("format");
+    const nbE = incoming.projects.reduce((s,p)=>s+p.expenses.length,0);
+    if (nbE > 20000) throw new Error("trop de dépenses");
+    const tot = incoming.projects.reduce((s,p)=>s+total(p),0);
+    const when = raw.date && !isNaN(Date.parse(raw.date)) ? new Date(raw.date).toLocaleDateString("fr-FR") : null;
+    pendingImport = incoming;
+    openSheet(`<h3>Restaurer une sauvegarde</h3>
+      <p style="margin:0 2px">Fichier valide${when?` du ${when}`:""} : <b>${incoming.projects.length} projet(s)</b>, <b>${nbE} dépense(s)</b>, total <b>${eur(tot)}</b>.</p>
+      <p class="muted" style="margin:8px 2px 0">Que veux-tu en faire ? Dans les deux cas, tu pourras annuler juste après.</p>
+      <button class="btn pri" id="impAdd">➕ Ajouter à mes projets actuels</button>
+      <button class="btn dan" id="impReplace">♻️ Remplacer toutes mes données</button>
+      <button class="btn ghost" data-close>Annuler</button>`);
+    const apply = mode=>{
+      const snap = snapshot();
+      if (mode === "add"){
+        const ids = new Set(db.projects.map(p=>p.id));
+        pendingImport.projects.forEach(p=>{ if (ids.has(p.id)) p.name = (p.name + " (importé)").slice(0,120); });
+        db = normalizeDB({ projects:[...db.projects, ...pendingImport.projects], families:[...db.families, ...pendingImport.families] });
+      } else {
+        db = pendingImport;
+      }
+      pendingImport = null;
+      view = { screen:"home", pid:null, tab:"list", fam:null, q:"" };
+      const ok = save(); closeSheet(); render();
+      if (ok) toastUndo(mode==="add" ? "Projets ajoutés" : "Données remplacées", snap);
+    };
+    $("#impAdd").onclick = ()=>apply("add");
+    $("#impReplace").onclick = ()=>apply("replace");
+  } catch(e){ pendingImport = null; toast("⚠️ Fichier de sauvegarde illisible"); }
 });
 
 /* ====== Événements ====== */
 document.addEventListener("click", ev=>{
   const t = ev.target.closest("button"); if(!t) return;
   if (t.hasAttribute("data-close")) return closeSheet();
-  if (t.dataset.open){ view={screen:"project",pid:t.dataset.open,tab:"list",fam:null}; render(); scrollTo(0,0); }
+  if (t.hasAttribute("data-backup")) return backup();
+  if (t.hasAttribute("data-snooze")){ setMeta({ backupSnoozeUntil: Date.now() + 14*24*3600*1000 }); render(); return; }
+  if (t.hasAttribute("data-clearq")){ view.q=""; render(); return; }
+  if (t.dataset.open){ view={screen:"project",pid:t.dataset.open,tab:"list",fam:null,q:""}; render(); scrollTo(0,0); }
   else if (t.dataset.tab){ view.tab=t.dataset.tab; render(); }
   else if (t.dataset.fam!==undefined && t.classList.contains("chip") && !t.dataset.pick){ view.fam=t.dataset.fam||null; render(); }
   else if (t.dataset.famgo){ view.tab="list"; view.fam=t.dataset.famgo; render(); }
   else if (t.dataset.exp){ const e=proj().expenses.find(x=>x.id===t.dataset.exp); if(e) expenseForm(e); }
 });
 $("#fab").onclick = ()=> view.screen==="home" ? projectForm() : expenseForm();
-$("#back").onclick = ()=>{ view={screen:"home",pid:null,tab:"list",fam:null}; render(); scrollTo(0,0); };
+$("#back").onclick = ()=>{ view={screen:"home",pid:null,tab:"list",fam:null,q:""}; render(); scrollTo(0,0); };
+document.addEventListener("input", ev=>{
+  if (ev.target.id !== "q" || !proj()) return;
+  view.q = ev.target.value;
+  const box = $("#expList"); if (box) box.innerHTML = expListHTML(proj());
+  const cq = $("#clearQ"); if (cq) cq.style.display = view.q ? "grid" : "none";
+});
+document.addEventListener("keydown", ev=>{ if (ev.key === "Escape") closeSheet(); });
 $("#menuBtn").onclick = menu;
 
 /* ====== Pied de page : version & journal ====== */
@@ -581,6 +810,7 @@ if ("serviceWorker" in navigator){
 }
 
 render();
+if (recoveryMsg) toast(recoveryMsg, null, 6000);
 </script>
 </body>
 </html>
